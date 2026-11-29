@@ -9,6 +9,65 @@ var velocidade = 8;
 var record;
 var estadoAtual;
 var img;
+var fundoCenario;
+var chaoCenario;
+var audioDoJogo;
+
+function iniciaAudio() {
+    var volumeMusica = localStorage.getItem("volumeMusica");
+    var volumeEfeitos = localStorage.getItem("volumeEfeitos");
+    var silenciado = localStorage.getItem("audioSilenciado");
+
+    audioDoJogo = {
+        musica: new Audio("img/som/musica.mp3"),
+        pulo: new Audio("img/som/som de pulo.mp3"),
+        queda: new Audio("img/som/queda.mp3"),
+        colisao: new Audio("img/som/colição.mp3"),
+        silenciado: silenciado == "true"
+    };
+
+    audioDoJogo.musica.loop = true;
+    audioDoJogo.musica.volume = volumeMusica == null ? 0.5 : Number(volumeMusica);
+    audioDoJogo.pulo.volume = volumeEfeitos == null ? 0.7 : Number(volumeEfeitos);
+    audioDoJogo.queda.volume = volumeEfeitos == null ? 0.7 : Number(volumeEfeitos);
+    audioDoJogo.colisao.volume = volumeEfeitos == null ? 0.7 : Number(volumeEfeitos);
+}
+
+function iniciaMusica() {
+    if (!audioDoJogo || audioDoJogo.silenciado) {
+        return;
+    }
+
+    audioDoJogo.musica.play().catch(function () {});
+}
+
+function paraMusica() {
+    if (!audioDoJogo) {
+        return;
+    }
+
+    audioDoJogo.musica.pause();
+    audioDoJogo.musica.currentTime = 0;
+}
+
+function reproduzEfeito(nome) {
+    if (!audioDoJogo || audioDoJogo.silenciado) {
+        return;
+    }
+
+    if (nome == "queda") {
+        audioDoJogo.pulo.pause();
+        audioDoJogo.pulo.currentTime = 0;
+    }
+
+    var efeito = audioDoJogo[nome];
+    if (!efeito) {
+        return;
+    }
+
+    efeito.currentTime = 0;
+    efeito.play().catch(function () {});
+}
 
 var estadoDaTela = {
     jogar: 0,
@@ -32,8 +91,12 @@ var chao = {
     },
 
     desenha: function () {
-        chaoSprite.desenha(this.x , this.y);
-        chaoSprite.desenha(this.x + chaoSprite.largura, this.y);
-     
+        if (chaoCenario && chaoCenario.complete) {
+            ctx.drawImage(chaoCenario, this.x, this.y, 600, this.altura);
+            ctx.drawImage(chaoCenario, this.x + 600, this.y, 600, this.altura);
+        } else {
+            chaoSprite.desenha(this.x, this.y);
+            chaoSprite.desenha(this.x + chaoSprite.largura, this.y);
+        }
     }
 };

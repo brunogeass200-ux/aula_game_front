@@ -8,9 +8,17 @@ function clique(event) {
         ];
         estadoAtual = estadoDaTela.jogando;
         obstaculos.limpa();
+        iniciaMusica();
     } else if (estadoAtual == estadoDaTela.final) {
         estadoAtual = estadoDaTela.jogar;
         bloco.reset();
+    }
+}
+
+function teclaEspaco(event) {
+    if (event.code == "Space") {
+        event.preventDefault();
+        clique(event);
     }
 }
 
@@ -30,7 +38,7 @@ function main() {
 
     ctx = canvas.getContext("2d");
     document.body.appendChild(canvas);
-    document.addEventListener("mousedown", clique);
+    document.addEventListener("keydown", teclaEspaco);
 
     estadoAtual = estadoDaTela.jogar;
     record = localStorage.getItem("record");
@@ -38,14 +46,56 @@ function main() {
     if (record == null) {
         record = 0;
     }
+
+    iniciaAudio();
+
+    document.getElementById("volumeMusica").addEventListener("input", function (event) {
+        audioDoJogo.musica.volume = Number(event.target.value);
+        localStorage.setItem("volumeMusica", event.target.value);
+    });
+
+    document.getElementById("volumeEfeitos").addEventListener("input", function (event) {
+        var volume = Number(event.target.value);
+        audioDoJogo.pulo.volume = volume;
+        audioDoJogo.queda.volume = volume;
+        audioDoJogo.colisao.volume = volume;
+        localStorage.setItem("volumeEfeitos", event.target.value);
+    });
+
+    document.getElementById("botaoSilenciar").addEventListener("click", function () {
+        audioDoJogo.silenciado = !audioDoJogo.silenciado;
+        localStorage.setItem("audioSilenciado", audioDoJogo.silenciado);
+        document.getElementById("botaoSilenciar").textContent =
+            audioDoJogo.silenciado ? "Ativar áudio" : "Silenciar";
+
+        if (audioDoJogo.silenciado) {
+            paraMusica();
+        } else if (estadoAtual == estadoDaTela.jogando) {
+            iniciaMusica();
+        }
+    });
+
+    document.getElementById("volumeMusica").value =
+        audioDoJogo.musica.volume;
+    document.getElementById("volumeEfeitos").value =
+        audioDoJogo.pulo.volume;
+    document.getElementById("botaoSilenciar").textContent =
+        audioDoJogo.silenciado ? "Ativar áudio" : "Silenciar";
     
     img = new Image();
-    img.src = "img/sheet.png";
+    img.src = "img/spritesheet_novo.png";
+
+    fundoCenario = new Image();
+    fundoCenario.src = "img/cenario/fundo.png";
+
+    chaoCenario = new Image();
+    chaoCenario.src = "img/cenario/chao.png";
 
     roda();
 }
 
 function roda() {
+    frames++;
     atualiza();
     desenha();
     window.requestAnimationFrame(roda);
@@ -65,33 +115,28 @@ function atualiza() {
 }
 
 function desenha() {
-
-    bg.desenha(0, 0); // Desenha o fundo do jogo.
-    
-    ctx.fillStyle = "white";// Desenha o score do jogador.
-    ctx.font = "50px arial";
-    ctx.fillText(bloco.score, 30, 40); 
+    if (fundoCenario && fundoCenario.complete) {
+        ctx.drawImage(fundoCenario, 0, 0, 600, 600);
+    } else {
+        bg.desenha(0, 0);
+    }
+    if (estadoAtual == estadoDaTela.jogando) {
+        ctx.fillStyle = "white";// Desenha o score do jogador.
+        ctx.font = "50px arial";
+        ctx.fillText(bloco.score, 30, 40);
+    }
 
     if (estadoAtual == estadoDaTela.jogar) {
-        inicioSprite.desenha( 150, 100);
+        inicioSprite.desenha(80, 205);
 
 
     } else if (estadoAtual == estadoDaTela.final) {
        
         if (bloco.score > record) {
-            novoRecordSprite.desenha( 50, 100);
-            ctx.fillStyle = "white";
-            ctx.fillText(record,415, 345);
+            novoRecordSprite.desenha(80, 205);
         } else {
-            ctx.fillStyle = "white";
-            ctx.fillText(record,415, 420);
-            fimSprite.desenha( 100, 10);
-            ctx.fillText(bloco.score, 395, 330);
-
-            recordSprite.desenha( 50, 350);
-            ctx.fillStyle = "white";
-            ctx.font = "50px Arial";
-            ctx.fillText(record, 415, 420);
+            fimSprite.desenha(80, 100);
+            recordSprite.desenha(80, 350);
         }
 
         
