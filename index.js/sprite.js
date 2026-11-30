@@ -1,28 +1,5 @@
 // Jogador: movimento, pulos, pontuação e desenho.
 
-function Sprite(x, y, largura, altura) {
-	this.x = x;
-	this.y = y;
-	this.largura = largura;
-	this.altura = altura;
-
-	this.desenha = function(xCanvas, yCanvas) 
-    {
-	    ctx.drawImage(img, // de onde se origina a imagem
-        this.x, this.y, this.largura, this.altura, // Origem
-
-        xCanvas, yCanvas, this.largura, this.altura);// Destino
-	                                }
-}
-
-var bg = new Sprite(0, 0, 600, 600)
-var spriteBoneco = new Sprite(618, 16, 87, 87)
-var chaoSprite = new Sprite(0, 600, 600, 50)
-var inicioSprite = new Sprite(720, 0, 440, 190)
-var fimSprite = new Sprite(720, 210, 440, 200)
-var novoRecordSprite = new Sprite(600, 430, 440, 190)
-var recordSprite = new Sprite(600, 640, 440, 80)
-
 var quadrosCorrida = [];
 var quadrosPulo = [];
 var quadrosQueda = [];
@@ -102,6 +79,7 @@ var bloco = {
 	reset: function () {
 		this.velocidade = 0;
 		this.y = 0;
+        this.qdtpulos = 0;
         this.contadorAterrissagem = 0;
         this.emQueda = false;
         this.yOriginalDoPulo = null;

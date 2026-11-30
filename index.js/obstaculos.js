@@ -4,7 +4,7 @@ var obstaculos = {
     tempInsere: 0,
     somaPulo: 0,
     avisoNivel: 0,
-    velocidades: [8, 9, 10, 11, 12,13, 14],
+    velocidades: [10, 12, 14, 16, 18, 20],
     tipos: [
         {
             imagem: "img/obstaculos/caixa_madeira.png",

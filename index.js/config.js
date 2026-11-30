@@ -5,10 +5,9 @@ var altura;
 var largura;
 var frames = 0;
 var maxPulos = 3;
-var velocidade = 8;
+var velocidade = 5;
 var record;
 var estadoAtual;
-var img;
 var fundoCenario;
 var chaoCenario;
 var audioDoJogo;
@@ -84,19 +83,19 @@ var chao = {
 
     atualiza: function () {
         this.x = this.x - velocidade;
-        if (this.x <= -chaoSprite.largura) {
+        if (this.x <= -600) {
             this.x = 0;
         }
 
     },
 
     desenha: function () {
-        if (chaoCenario && chaoCenario.complete) {
+        if (chaoCenario && chaoCenario.complete && chaoCenario.naturalWidth) {
             ctx.drawImage(chaoCenario, this.x, this.y, 600, this.altura);
             ctx.drawImage(chaoCenario, this.x + 600, this.y, 600, this.altura);
         } else {
-            chaoSprite.desenha(this.x, this.y);
-            chaoSprite.desenha(this.x + chaoSprite.largura, this.y);
+            ctx.fillStyle = this.cor;
+            ctx.fillRect(0, this.y, 600, this.altura);
         }
     }
 };

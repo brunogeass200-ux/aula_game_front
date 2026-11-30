@@ -1,24 +1,153 @@
 // Controles, inicio e loop principal do jogo.
-function clique(event) {
-    if (estadoAtual == estadoDaTela.jogando) {
-        bloco.pula();
-    } else if (estadoAtual == estadoDaTela.jogar) {
-        velocidade = obstaculos.velocidades[
-            Math.floor(obstaculos.velocidades.length * Math.random())
-        ];
-        estadoAtual = estadoDaTela.jogando;
-        obstaculos.limpa();
-        iniciaMusica();
-    } else if (estadoAtual == estadoDaTela.final) {
-        estadoAtual = estadoDaTela.jogar;
+var imagemRecorde = new Image();
+imagemRecorde.src = "img/interface/recorde.png";
+var imagemInicio = new Image();
+imagemInicio.src = "img/interface/inicio.png";
+var imagemFim = new Image();
+imagemFim.src = "img/interface/fim.png";
+var imagemNovoRecorde = new Image();
+imagemNovoRecorde.src = "img/interface/novo_recorde.png";
+
+var coletaveis = {
+    itens: [],
+    largura: 42,
+    altura: 79,
+    espera: 45,
+    tipos: [
+        { caminho: "img/itens/moeda.png", pontos: 1, imagem: null },
+        { caminho: "img/itens/diamante.png", pontos: 5, imagem: null },
+        { caminho: "img/itens/estrela.png", pontos: 3, imagem: null },
+        { caminho: "img/itens/coracao.png", pontos: 2, imagem: null }
+    ],
+
+    carrega: function () {
+        for (var i = 0; i < this.tipos.length; i++) {
+            this.tipos[i].imagem = new Image();
+            this.tipos[i].imagem.src = this.tipos[i].caminho;
+        }
+    },
+
+    reinicia: function () {
+        this.itens = [];
+        this.espera = 45;
+    },
+
+    atualiza: function () {
+        this.espera--;
+        if (this.espera <= 0) {
+            var tipo = this.tipos[Math.floor(Math.random() * this.tipos.length)];
+            var alturas = [355, 395, 435];
+            this.itens.push({
+                tipo: tipo,
+                x: largura,
+                y: alturas[Math.floor(Math.random() * alturas.length)],
+                velocidade: velocidade
+            });
+            this.espera = 75 + Math.floor(Math.random() * 46);
+        }
+
+        for (var i = this.itens.length - 1; i >= 0; i--) {
+            var item = this.itens[i];
+            if (!Number.isFinite(item.x)
+                || !Number.isFinite(item.y)
+                || !Number.isFinite(item.velocidade)
+                || item.velocidade <= 0) {
+                this.itens.splice(i, 1);
+                continue;
+            }
+
+            item.x -= item.velocidade;
+            if (!Number.isFinite(item.x) || item.x + this.largura < 0) {
+                this.itens.splice(i, 1);
+                continue;
+            }
+
+            // A área de contato acompanha o ícone visível dentro do PNG vertical.
+            var itemX = item.x + 5;
+            var itemY = item.y + 27;
+            var itemLargura = this.largura - 10;
+            var itemAltura = 34;
+            var colidiu = bloco.x < itemX + itemLargura
+                && bloco.x + bloco.largura > itemX
+                && bloco.y < itemY + itemAltura
+                && bloco.y + bloco.altura > itemY;
+
+            if (colidiu) {
+                bloco.score += item.tipo.pontos;
+                this.itens.splice(i, 1);
+            }
+        }
+    },
+
+    desenha: function () {
+        for (var i = 0; i < this.itens.length; i++) {
+            var item = this.itens[i];
+            if (item.tipo.imagem && item.tipo.imagem.complete) {
+                ctx.drawImage(
+                    item.tipo.imagem,
+                    item.x,
+                    item.y,
+                    this.largura,
+                    this.altura
+                );
+            }
+        }
+    }
+};
+
+function desenhaRecorde(valor, y) {
+    if (!imagemRecorde.complete || !imagemRecorde.naturalWidth) {
+        return;
+    }
+
+    var x = (largura - imagemRecorde.naturalWidth) / 2;
+    ctx.drawImage(imagemRecorde, x, y);
+
+    // A arte já traz um zero ilustrativo; esta área recebe o valor armazenado.
+    ctx.fillStyle = "#001441";
+    ctx.fillRect(x + 190, y + 37, 36, 21);
+    ctx.fillStyle = "white";
+    ctx.font = "bold 15px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText(String(valor), x + 208, y + 55);
+    ctx.textAlign = "left";
+}
+
+function desenhaImagemCentralizada(imagem, y) {
+    if (!imagem.complete || !imagem.naturalWidth) {
+        return false;
+    }
+
+    ctx.drawImage(imagem, (largura - imagem.naturalWidth) / 2, y);
+    return true;
+}
+
+function iniciaJogo() {
+    velocidade = obstaculos.velocidades[
+        Math.floor(obstaculos.velocidades.length * Math.random())
+    ];
+    estadoAtual = estadoDaTela.jogando;
+    obstaculos.limpa();
+    coletaveis.reinicia();
+    iniciaMusica();
+}
+
+function teclaEnter(event) {
+    if (event.code != "Enter" || estadoAtual == estadoDaTela.jogando) {
+        return;
+    }
+
+    event.preventDefault();
+    if (estadoAtual == estadoDaTela.final) {
         bloco.reset();
     }
+    iniciaJogo();
 }
 
 function teclaEspaco(event) {
-    if (event.code == "Space") {
+    if (event.code == "Space" && estadoAtual == estadoDaTela.jogando) {
         event.preventDefault();
-        clique(event);
+        bloco.pula();
     }
 }
 
@@ -38,6 +167,7 @@ function main() {
 
     ctx = canvas.getContext("2d");
     document.body.appendChild(canvas);
+    document.addEventListener("keydown", teclaEnter);
     document.addEventListener("keydown", teclaEspaco);
 
     estadoAtual = estadoDaTela.jogar;
@@ -82,15 +212,13 @@ function main() {
     document.getElementById("botaoSilenciar").textContent =
         audioDoJogo.silenciado ? "Ativar áudio" : "Silenciar";
     
-    img = new Image();
-    img.src = "img/spritesheet_novo.png";
-
     fundoCenario = new Image();
     fundoCenario.src = "img/cenario/fundo.png";
 
     chaoCenario = new Image();
     chaoCenario.src = "img/cenario/chao.png";
 
+    coletaveis.carrega();
     roda();
 }
 
@@ -104,6 +232,9 @@ function roda() {
 function atualiza() {
     if (estadoAtual == estadoDaTela.jogando) {
         obstaculos.atualiza();
+        if (estadoAtual == estadoDaTela.jogando) {
+            coletaveis.atualiza();
+        }
     }
 
     if (obstaculos.avisoNivel > 0) {
@@ -115,10 +246,11 @@ function atualiza() {
 }
 
 function desenha() {
-    if (fundoCenario && fundoCenario.complete) {
+    if (fundoCenario && fundoCenario.complete && fundoCenario.naturalWidth) {
         ctx.drawImage(fundoCenario, 0, 0, 600, 600);
     } else {
-        bg.desenha(0, 0);
+        ctx.fillStyle = "#071a3b";
+        ctx.fillRect(0, 0, 600, 600);
     }
     if (estadoAtual == estadoDaTela.jogando) {
         ctx.fillStyle = "white";// Desenha o score do jogador.
@@ -127,23 +259,46 @@ function desenha() {
     }
 
     if (estadoAtual == estadoDaTela.jogar) {
-        inicioSprite.desenha(80, 205);
-
+        desenhaImagemCentralizada(imagemInicio, 205);
+        desenhaRecorde(record, 420);
 
     } else if (estadoAtual == estadoDaTela.final) {
-       
         if (bloco.score > record) {
-            novoRecordSprite.desenha(80, 205);
+            if (desenhaImagemCentralizada(imagemNovoRecorde, 220)) {
+                var xNovoRecorde = (largura - imagemNovoRecorde.naturalWidth) / 2;
+                ctx.fillStyle = "#001441";
+                ctx.fillRect(xNovoRecorde + 236, 277, 36, 22);
+                ctx.fillStyle = "white";
+                ctx.font = "bold 16px Arial";
+                ctx.textAlign = "center";
+                ctx.fillText(String(bloco.score), xNovoRecorde + 254, 294);
+                ctx.font = "bold 20px Arial";
+                ctx.fillText("PRESSIONE ENTER", largura / 2, 350);
+                ctx.textAlign = "left";
+            }
         } else {
-            fimSprite.desenha(80, 100);
-            recordSprite.desenha(80, 350);
+            if (desenhaImagemCentralizada(imagemFim, (altura - imagemFim.naturalHeight) / 2)) {
+                var xFim = (largura - imagemFim.naturalWidth) / 2;
+                var yFim = (altura - imagemFim.naturalHeight) / 2;
+                ctx.fillStyle = "#001441";
+                ctx.fillRect(xFim + 260, yFim + 91, 40, 24);
+                ctx.fillRect(xFim + 222, yFim + 127, 40, 24);
+                ctx.fillStyle = "white";
+                ctx.font = "bold 17px Arial";
+                ctx.textAlign = "center";
+                ctx.fillText(String(bloco.score), xFim + 280, yFim + 109);
+                ctx.fillText(String(record), xFim + 242, yFim + 145);
+                ctx.textAlign = "left";
+            }
         }
-
-        
     }
 
     if (estadoAtual == estadoDaTela.jogando || estadoAtual == estadoDaTela.final) {
         obstaculos.desenha();
+    }
+
+    if (estadoAtual == estadoDaTela.jogando) {
+        coletaveis.desenha();
     }
 
     if (obstaculos.avisoNivel > 0) {
