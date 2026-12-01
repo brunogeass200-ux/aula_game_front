@@ -151,24 +151,50 @@ function teclaEspaco(event) {
     }
 }
 
-function main() {
-    altura = window.innerHeight;
-    largura = window.innerWidth;
+function controlePorToque(event) {
+    event.preventDefault();
 
-    if (largura >= 500) {
-        largura = 600;
-        altura = 600;
+    if (estadoAtual == estadoDaTela.jogando) {
+        bloco.pula();
+        return;
     }
 
+    if (estadoAtual == estadoDaTela.final) {
+        bloco.reset();
+    }
+    iniciaJogo();
+}
+
+function ajustaCanvas() {
+    var controles = document.getElementById("controleAudio");
+    var margemSuperior = controles.getBoundingClientRect().bottom + 12;
+    var alturaDisponivel = window.innerHeight - margemSuperior - 12;
+    var larguraDisponivel = window.innerWidth - 16;
+    var tamanho = Math.max(1, Math.min(600, larguraDisponivel, alturaDisponivel));
+
+    canvas.style.width = tamanho + "px";
+    canvas.style.height = tamanho + "px";
+    canvas.style.top = margemSuperior + Math.max(0, (alturaDisponivel - tamanho) / 2) + "px";
+}
+
+function main() {
+    altura = 600;
+    largura = 600;
+
     canvas = document.createElement("canvas");
-    canvas.width = largura;
-    canvas.height = altura;
-    canvas.style.border = "1px solid #000";
+    canvas.width = 600;
+    canvas.height = 600;
+    canvas.setAttribute("aria-label", "Jogo. Toque para jogar ou pular.");
 
     ctx = canvas.getContext("2d");
+    ctx.imageSmoothingEnabled = false;
     document.body.appendChild(canvas);
     document.addEventListener("keydown", teclaEnter);
     document.addEventListener("keydown", teclaEspaco);
+    canvas.addEventListener("pointerdown", controlePorToque);
+    window.addEventListener("resize", ajustaCanvas);
+    window.addEventListener("orientationchange", ajustaCanvas);
+    ajustaCanvas();
 
     estadoAtual = estadoDaTela.jogar;
     record = localStorage.getItem("record");
@@ -261,6 +287,11 @@ function desenha() {
     if (estadoAtual == estadoDaTela.jogar) {
         desenhaImagemCentralizada(imagemInicio, 205);
         desenhaRecorde(record, 420);
+        ctx.fillStyle = "white";
+        ctx.font = "bold 18px Arial";
+        ctx.textAlign = "center";
+        ctx.fillText("TOQUE OU ENTER PARA JOGAR", largura / 2, 510);
+        ctx.textAlign = "left";
 
     } else if (estadoAtual == estadoDaTela.final) {
         if (bloco.score > record) {
@@ -273,7 +304,7 @@ function desenha() {
                 ctx.textAlign = "center";
                 ctx.fillText(String(bloco.score), xNovoRecorde + 254, 294);
                 ctx.font = "bold 20px Arial";
-                ctx.fillText("PRESSIONE ENTER", largura / 2, 350);
+                ctx.fillText("TOQUE OU ENTER", largura / 2, 350);
                 ctx.textAlign = "left";
             }
         } else {
@@ -291,6 +322,12 @@ function desenha() {
                 ctx.textAlign = "left";
             }
         }
+
+        ctx.fillStyle = "white";
+        ctx.font = "bold 16px Arial";
+        ctx.textAlign = "center";
+        ctx.fillText("TOQUE OU ENTER PARA JOGAR NOVAMENTE", largura / 2, 510);
+        ctx.textAlign = "left";
     }
 
     if (estadoAtual == estadoDaTela.jogando || estadoAtual == estadoDaTela.final) {
