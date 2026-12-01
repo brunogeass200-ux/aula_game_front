@@ -7,6 +7,10 @@ var imagemFim = new Image();
 imagemFim.src = "img/interface/fim.png";
 var imagemNovoRecorde = new Image();
 imagemNovoRecorde.src = "img/interface/novo_recorde.png";
+var passoSimulacao = 1000 / 60;
+var maxAtualizacoesPorQuadro = 5;
+var acumuladorSimulacao = 0;
+var ultimoQuadro = null;
 
 var coletaveis = {
     itens: [],
@@ -194,6 +198,7 @@ function main() {
     canvas.addEventListener("pointerdown", controlePorToque);
     window.addEventListener("resize", ajustaCanvas);
     window.addEventListener("orientationchange", ajustaCanvas);
+    document.addEventListener("visibilitychange", reiniciaRelogioSimulacao);
     ajustaCanvas();
 
     estadoAtual = estadoDaTela.jogar;
@@ -245,12 +250,38 @@ function main() {
     chaoCenario.src = "img/cenario/chao.png";
 
     coletaveis.carrega();
-    roda();
+    window.requestAnimationFrame(roda);
 }
 
-function roda() {
-    frames++;
-    atualiza();
+function reiniciaRelogioSimulacao() {
+    acumuladorSimulacao = 0;
+    ultimoQuadro = null;
+}
+
+function roda(timestamp) {
+    if (ultimoQuadro === null) {
+        ultimoQuadro = timestamp;
+    }
+
+    var tempoDecorrido = Math.min(
+        timestamp - ultimoQuadro,
+        passoSimulacao * maxAtualizacoesPorQuadro
+    );
+    ultimoQuadro = timestamp;
+    acumuladorSimulacao = Math.min(
+        acumuladorSimulacao + tempoDecorrido,
+        passoSimulacao * maxAtualizacoesPorQuadro
+    );
+
+    var atualizacoes = 0;
+    while (acumuladorSimulacao + 0.000001 >= passoSimulacao
+        && atualizacoes < maxAtualizacoesPorQuadro) {
+        frames++;
+        atualiza();
+        acumuladorSimulacao = Math.max(0, acumuladorSimulacao - passoSimulacao);
+        atualizacoes++;
+    }
+
     desenha();
     window.requestAnimationFrame(roda);
 }
